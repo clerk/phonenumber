@@ -1,0 +1,63 @@
+name: Update carrier data
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.21'
+          cache: false
+
+      - name: Find latest libphonenumber tag
+        id: tag
+        run: |
+          tag=$(git ls-remote --tags --refs --sort=-v:refname https://github.com/google/libphonenumber.git 'v*' | head -n1 | sed 's|.*refs/tags/||')
+          test -n "$tag"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Regenerate
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          sed -i "s|-tag v[0-9.]*|-tag $TAG|" carrier/carrier.go
+          go generate ./carrier
+
+      - name: Test
+        run: go test ./...
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.tag.outputs.tag }}
+          BRANCH: update-carrier-data
+        run: |
+          if ! git diff -U0 -- carrier/data/carriers.txt | grep -q '^[-+][0-9]'; then
+            echo "Carrier table unchanged at $TAG"
+            exit 0
+          fi
+          title="chore(carrier): update carrier data to libphonenumber $TAG"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add carrier
+          git commit -m "$title"
+          git push --force origin "$BRANCH"
+          if [ "$(gh pr list --head "$BRANCH" --state open --json number --jq length)" = "0" ]; then
+            gh pr create --base main --head "$BRANCH" --title "$title" \
+              --body "Regenerated the carrier prefix table from google/libphonenumber $TAG."
+          else
+            gh pr edit "$BRANCH" --title "$title"
+          fi

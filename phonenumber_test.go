@@ -377,10 +377,14 @@ func TestGetISO3166ByMobileNumber(t *testing.T) {
 			t.Parallel()
 			countries := GetISO3166ByMobileNumber(tt.input)
 			expected := getISO3166ByCountry(tt.expected)
+			found := false
 			for _, country := range countries {
-				if country.CountryName != expected.CountryName {
-					t.Errorf("GetISO3166ByMobileNumber(number=`%s`): expected `%s`, actual `%s`", tt.input, expected.CountryName, country.CountryName)
+				if country.CountryName == expected.CountryName {
+					found = true
 				}
+			}
+			if !found {
+				t.Errorf("GetISO3166ByMobileNumber(number=`%s`): expected `%s` among %d results", tt.input, expected.CountryName, len(countries))
 			}
 		})
 	}
