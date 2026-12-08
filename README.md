@@ -70,5 +70,39 @@ fmt.Println(country.CountryName)
 // Output:
 ```
 
+## Carrier lookup
+
+Package `carrier` returns the carrier that holds a number's range and the
+allocation prefix that matched:
+
+```go
+import "github.com/clerk/phonenumber/carrier"
+
+name, prefix := carrier.Lookup("+447624457747")
+fmt.Println(name, prefix)
+// Output: Manx Telecom +447624
+```
+
+`Lookup` takes an E.164 number with a leading `+` and returns the entry for the
+longest table prefix that matches the first 9 digits, the same way
+`GetCarrierWithPrefixForNumber` in `nyaruka/phonenumbers` v1 does. It does not
+check that the number is valid. Both values are empty when nothing matches or
+the input is not `+` followed by digits.
+
+The table in `carrier/data/carriers.txt` is generated from the English carrier
+files (`resources/carrier/en`) of
+[google/libphonenumber](https://github.com/google/libphonenumber), licensed
+under Apache 2.0 (see `carrier/data/LICENSE`). `carrier.Version` is the tag it
+was generated from. To regenerate, change the tag in the `go:generate` line in
+`carrier/carrier.go` and run:
+
+```
+go generate ./carrier
+```
+
+The generator needs `git` and network access. The `Update carrier data`
+workflow does this weekly against the latest tag and opens a pull request when
+the table changes.
+
 ## License
-MIT
+MIT. The carrier data in `carrier/data` is Apache 2.0.
