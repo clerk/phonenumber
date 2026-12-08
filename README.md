@@ -100,9 +100,9 @@ was generated from. To regenerate, change the tag in the `go:generate` line in
 go generate ./carrier
 ```
 
-The generator needs `git` and network access. The `Update carrier data`
-workflow does this weekly against the latest tag and opens a pull request when
-the table changes.
+The generator needs `git` and network access. Running the `Update carrier data`
+workflow by hand does the same against the latest tag and opens a pull request
+when the table changes.
 
 ## License
 MIT. The carrier data in `carrier/data` is Apache 2.0.
